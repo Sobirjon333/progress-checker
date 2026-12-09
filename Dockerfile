@@ -8,7 +8,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# SQLite lives here; mount a volume so tasks survive redeploys
-VOLUME /data
 
 CMD ["python", "bot.py"]
