@@ -1,7 +1,7 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from html import escape
 
-from config import MAX_DAYS, TIMEZONE
+from config import TIMEZONE
 from models import Mark, Stats, Task
 
 DATE_FORMAT = "%d.%m.%y"
@@ -22,18 +22,6 @@ def parse_date(text: str) -> date:
         except ValueError:
             pass
     raise ValueError(f"Не понимаю дату: {text}")
-
-
-def parse_task_args(args: str | None) -> tuple[str, int, time, date]:
-    parts = [p.strip() for p in (args or "").split("|")]
-    if len(parts) not in (3, 4) or not parts[0] or len(parts[0]) > 60:
-        raise ValueError("Неверный формат")
-    days = int(parts[1])
-    if not 1 <= days <= MAX_DAYS:
-        raise ValueError("Неверное число дней")
-    remind_at = datetime.strptime(parts[2], "%H:%M").time()
-    start = parse_date(parts[3]) if len(parts) == 4 and parts[3] else today()
-    return parts[0], days, remind_at, start
 
 
 def callback_id(data: str) -> int:

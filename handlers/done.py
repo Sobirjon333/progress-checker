@@ -5,7 +5,7 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 import database
-from keyboards import tasks_kb
+from keyboards import DONE, tasks_kb
 from scheduler import snooze
 from utils import calc_stats, callback_id, day_number, is_active, today
 
@@ -13,10 +13,11 @@ router = Router()
 
 
 @router.message(Command("done"))
+@router.message(F.text == DONE)
 async def choose_task(message: Message) -> None:
     active = [t for t in database.get_tasks(message.chat.id) if is_active(t)]
     if not active:
-        await message.answer("Активных задач нет. Создай первую: /add")
+        await message.answer("Активных задач нет. Нажми «➕ Новая задача».")
         return
     await message.answer("Какую задачу отметить выполненной за сегодня?", reply_markup=tasks_kb(active, "ok"))
 
@@ -47,7 +48,7 @@ async def remind_later(call: CallbackQuery) -> None:
         await call.answer("Задача не найдена", show_alert=True)
         return
     if not snooze(call.bot, task.id):
-        await call.answer("До конца дня меньше часа. Отметь задачу позже через /done", show_alert=True)
+        await call.answer("До конца дня меньше часа. Отметь задачу позже кнопкой «✅ Отметить сегодня»", show_alert=True)
         return
     await call.message.edit_text(f"⏳ Напомню через час: {escape(task.title)}")
     await call.answer()

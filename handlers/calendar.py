@@ -5,17 +5,18 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 import database
-from keyboards import tasks_kb
+from keyboards import CALENDAR, tasks_kb
 from utils import calc_stats, calendar_text, callback_id, fmt
 
 router = Router()
 
 
 @router.message(Command("calendar"))
+@router.message(F.text == CALENDAR)
 async def choose_task(message: Message) -> None:
     tasks = database.get_tasks(message.chat.id)
     if not tasks:
-        await message.answer("Задач пока нет. Создай первую: /add")
+        await message.answer("Задач пока нет. Нажми «➕ Новая задача».")
         return
     await message.answer("Календарь какой задачи показать?", reply_markup=tasks_kb(tasks, "cal"))
 

@@ -5,6 +5,7 @@ from aiogram.filters import Command
 from aiogram.types import Message
 
 import database
+from keyboards import PROGRESS
 from utils import calc_stats, make_table, progress_text, short
 
 router = Router()
@@ -13,11 +14,12 @@ HEADERS = ["Задача", "Всего", "Выполн.", "Пропущ.", "Ос
 
 
 @router.message(Command("progress"))
+@router.message(F.text == PROGRESS)
 @router.message(F.text.lower().contains("покажи прогресс"))
 async def show_progress(message: Message) -> None:
     tasks = database.get_tasks(message.chat.id)
     if not tasks:
-        await message.answer("Задач пока нет. Создай первую: /add")
+        await message.answer("Задач пока нет. Нажми «➕ Новая задача».")
         return
     rows, details = [], []
     for task in tasks:

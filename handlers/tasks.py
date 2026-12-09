@@ -1,47 +1,23 @@
 from html import escape
 
 from aiogram import F, Router
-from aiogram.filters import Command, CommandObject
+from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 import database
-from keyboards import confirm_delete_kb, tasks_kb
-from scheduler import schedule_task, unschedule_task
-from utils import callback_id, day_label, fmt, is_active, parse_task_args
+from keyboards import DELETE, TASKS, confirm_delete_kb, tasks_kb
+from scheduler import unschedule_task
+from utils import callback_id, day_label, is_active
 
 router = Router()
 
-ADD_HELP = (
-    "Формат:\n"
-    "/add Название | дней | время | дата старта\n\n"
-    "Примеры:\n"
-    "/add Уроки английского | 30 | 12:00\n"
-    "/add Бег | 21 | 07:30 | 15.12.2026\n\n"
-    "Дата старта необязательна, по умолчанию это сегодня."
-)
-
-
-@router.message(Command("add"))
-async def add_task(message: Message, command: CommandObject) -> None:
-    try:
-        title, days, remind_at, start = parse_task_args(command.args)
-    except ValueError:
-        await message.answer(ADD_HELP)
-        return
-    task = database.add_task(message.chat.id, title, days, remind_at, start)
-    schedule_task(message.bot, task)
-    await message.answer(
-        f"✅ Задача создана: <b>{escape(title)}</b>\n"
-        f"Дней: {days}, с {fmt(task.start_date)} по {fmt(task.end_date)}.\n"
-        f"Напоминание каждый день в {remind_at:%H:%M}."
-    )
-
 
 @router.message(Command("tasks"))
+@router.message(F.text == TASKS)
 async def list_tasks(message: Message) -> None:
     active = [t for t in database.get_tasks(message.chat.id) if is_active(t)]
     if not active:
-        await message.answer("Активных задач нет. Создай первую: /add")
+        await message.answer("Активных задач нет. Нажми «➕ Новая задача».")
         return
     await message.answer(
         "\n".join(
@@ -52,6 +28,7 @@ async def list_tasks(message: Message) -> None:
 
 
 @router.message(Command("delete"))
+@router.message(F.text == DELETE)
 async def choose_task(message: Message) -> None:
     tasks = database.get_tasks(message.chat.id)
     if not tasks:
