@@ -34,6 +34,12 @@ def init_db() -> None:
                 day TEXT NOT NULL,
                 PRIMARY KEY (task_id, day)
             );
+            CREATE TABLE IF NOT EXISTS plans (
+                chat_id INTEGER NOT NULL,
+                parity INTEGER NOT NULL,
+                plan TEXT NOT NULL,
+                PRIMARY KEY (chat_id, parity)
+            );
             """
         )
 
@@ -93,3 +99,21 @@ def get_marks(task_id: int) -> list[Mark]:
     with _connect() as conn:
         rows = conn.execute("SELECT day FROM marks WHERE task_id = ? ORDER BY day", (task_id,)).fetchall()
     return [Mark(task_id, date.fromisoformat(row["day"])) for row in rows]
+
+
+def get_plans(chat_id: int) -> dict[int, str]:
+    """Расписание чата: {0: чётные дни, 1: нечётные дни}."""
+    with _connect() as conn:
+        rows = conn.execute("SELECT parity, plan FROM plans WHERE chat_id = ?", (chat_id,)).fetchall()
+    return {row["parity"]: row["plan"] for row in rows}
+
+
+def get_plans_for(parity: int) -> list[tuple[int, str]]:
+    with _connect() as conn:
+        rows = conn.execute("SELECT chat_id, plan FROM plans WHERE parity = ?", (parity,)).fetchall()
+    return [(row["chat_id"], row["plan"]) for row in rows]
+
+
+def set_plan(chat_id: int, parity: int, plan: str) -> None:
+    with _connect() as conn:
+        conn.execute("INSERT OR REPLACE INTO plans (chat_id, parity, plan) VALUES (?, ?, ?)", (chat_id, parity, plan))

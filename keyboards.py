@@ -3,18 +3,18 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from models import Task
 
-# Тексты кнопок главного меню (по ним обработчики узнают, какую кнопку нажали)
 NEW = "➕ Новая задача"
 TASKS = "📋 Мои задачи"
 DONE = "✅ Отметить сегодня"
 PROGRESS = "📊 Прогресс"
 CALENDAR = "📅 Календарь"
 DELETE = "🗑 Удалить"
-MENU_BUTTONS = {NEW, TASKS, DONE, PROGRESS, CALENDAR, DELETE}
+SCHEDULE = "🗓 Моё расписание"
+MENU_BUTTONS = {NEW, TASKS, DONE, PROGRESS, CALENDAR, DELETE, SCHEDULE}
 
 
 def main_menu_kb() -> ReplyKeyboardMarkup:
-    rows = [[NEW, TASKS], [DONE, PROGRESS], [CALENDAR, DELETE]]
+    rows = [[NEW, TASKS], [DONE, PROGRESS], [CALENDAR, DELETE], [SCHEDULE]]
     return ReplyKeyboardMarkup(
         keyboard=[[KeyboardButton(text=text) for text in row] for row in rows],
         resize_keyboard=True,
@@ -68,4 +68,12 @@ def start_kb() -> InlineKeyboardMarkup:
     kb.button(text="Завтра", callback_data="start:tomorrow")
     kb.button(text="✏️ Другая дата", callback_data="start:other")
     kb.adjust(2, 1)
+    return kb.as_markup()
+
+
+def plan_edit_kb() -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text="✏️ Изменить чётные", callback_data="plan:0")
+    kb.button(text="✏️ Изменить нечётные", callback_data="plan:1")
+    kb.adjust(1)
     return kb.as_markup()

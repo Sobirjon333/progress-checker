@@ -14,6 +14,7 @@ import database
 from config import TIMEZONE
 from keyboards import reminder_kb
 from models import Task
+from study_plan import parse_plan
 from utils import calc_stats, day_number, fmt, is_active, today
 
 scheduler = AsyncIOScheduler(timezone=TIMEZONE)
@@ -71,6 +72,16 @@ async def nightly_check(bot: Bot) -> None:
             )
 
 
+async def plan_tick(bot: Bot) -> None:
+    """Каждую минуту: уведомляет о пунктах расписания, которые начинаются сейчас."""
+    now = datetime.now(TIMEZONE)
+    hm = now.strftime("%H:%M")
+    for chat_id, plan in database.get_plans_for(now.day % 2):
+        for start, end, title in parse_plan(plan):
+            if start == hm:
+                await _send(bot, chat_id, f"🔔 {start}–{end}: {escape(title)}")
+
+
 def schedule_task(bot: Bot, task: Task) -> None:
     scheduler.add_job(
         send_reminder,
@@ -115,4 +126,5 @@ def start_scheduler(bot: Bot) -> None:
         id="nightly_check",
         replace_existing=True,
     )
+    scheduler.add_job(plan_tick, CronTrigger(minute="*", timezone=TIMEZONE), args=[bot], id="plan_tick", replace_existing=True)
     scheduler.start()
